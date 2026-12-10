@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ANIME OCTANE · Admin</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#090b12;color:#f4f5fb}*{box-sizing:border-box}body{margin:0;padding:24px;max-width:1100px;margin:auto}h1{letter-spacing:.04em}.muted{color:#a8adbd}.panel,.item{background:#151927;border:1px solid #2a3144;border-radius:14px;padding:18px;margin:14px 0}input,button{font:inherit;border-radius:9px;padding:11px;border:1px solid #39435b}input{background:#0d1220;color:white;width:100%;margin:6px 0 12px}button{cursor:pointer;background:#283653;color:white;margin:4px}button.good{background:#176343}button.bad{background:#78343c}.hidden{display:none}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between}.status{padding:10px;border-radius:8px;background:#222b40;white-space:pre-wrap}.item p{overflow-wrap:anywhere}.tabs{display:flex;gap:8px;flex-wrap:wrap}.item h3{margin:0 0 8px}small{color:#a8adbd}
+</style>
+</head>
+<body>
+<h1>ANIME OCTANE <span class="muted">/ ADMIN</span></h1>
+<p class="muted">Private moderation console. Sign in with your existing ANIME OCTANE account.</p>
+<section id="login" class="panel"><h2>Admin sign in</h2><label>Email<input id="email" type="email" autocomplete="username"></label><label>Password<input id="password" type="password" autocomplete="current-password"></label><button id="signIn">Sign in</button><div id="loginStatus" class="status" aria-live="polite"></div></section>
+<section id="dashboard" class="hidden">
+<div class="row"><h2>Admin dashboard</h2><button id="signOut">Sign out</button></div>
+<div id="status" class="status" aria-live="polite"></div>
+<div class="tabs"><button data-tab="applications">Creator applications</button><button data-tab="videos">Videos</button></div>
+<section id="applications"></section><section id="videos" class="hidden"></section>
+</section>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const db=createClient('https://atrgdirsvtsmhakkyosf.supabase.co','sb_publishable_CEW7fha6B7InfwRJr2xRoA_kBRGh9wW');
+const $=id=>document.getElementById(id);
+const msg=(id,s)=>$(id).textContent=s;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function isAdmin(){const {data:{user}}=await db.auth.getUser();if(!user)return false;const {data,error}=await db.from('admin_users').select('user_id').eq('user_id',user.id).maybeSingle();if(error)throw error;return !!data}
+async function start(){const {data:{session}}=await db.auth.getSession();if(!session){$('login').classList.remove('hidden');$('dashboard').classList.add('hidden');return}try{if(!await isAdmin()){msg('loginStatus','This account is not an administrator.');await db.auth.signOut();return}$('login').classList.add('hidden');$('dashboard').classList.remove('hidden');await loadApplications();}catch(e){msg('status','Admin check failed: '+e.message)}}
+$('signIn').onclick=async()=>{msg('loginStatus','Signing in…');const {error}=await db.auth.signInWithPassword({email:$('email').value,password:$('password').value});if(error){msg('loginStatus',error.message);return}await start()};
+$('signOut').onclick=async()=>{await db.auth.signOut();location.reload()};
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{['applications','videos'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab));if(b.dataset.tab==='videos')loadVideos()});
+async function loadApplications(){msg('status','Loading creator applications…');const {data,error}=await db.from('creator_applications').select('id,user_id,display_name,bio,status,submitted_at').order('submitted_at',{ascending:false});if(error){msg('status','Could not load applications: '+error.message);return}msg('status',data.length+' application(s)');$('applications').innerHTML=data.length?data.map(a=>'<article class="item"><div class="row"><h3>'+esc(a.display_name)+'</h3><b>'+esc(a.status)+'</b></div><p>'+esc(a.bio||'No bio supplied')+'</p><small>Submitted '+esc(new Date(a.submitted_at).toLocaleString())+' · User '+esc(a.user_id)+'</small><p>'+ (a.status==='pending'?'<button class="good" data-approve="'+esc(a.id)+'">Approve</button><button class="bad" data-reject="'+esc(a.id)+'">Reject</button>':'')+'</p></article>').join(''):'<p class="muted">No applications yet.</p>';$('applications').querySelectorAll('[data-approve]').forEach(b=>b.onclick=()=>review(b.dataset.approve,'approved'));$('applications').querySelectorAll('[data-reject]').forEach(b=>b.onclick=()=>review(b.dataset.reject,'rejected'))}
+async function review(id,status){const {data:{user}}=await db.auth.getUser();const {error}=await db.from('creator_applications').update({status,reviewed_at:new Date().toISOString(),reviewed_by:user.id}).eq('id',id);if(error){msg('status','Review failed: '+error.message);return}await loadApplications()}
+async function loadVideos(){msg('status','Loading videos…');const {data,error}=await db.from('videos').select('id,title,video_url,user_id,created_at').order('created_at',{ascending:false});if(error){msg('status','Could not load videos: '+error.message);return}msg('status',data.length+' video(s)');$('videos').innerHTML=data.length?data.map(v=>'<article class="item"><h3>'+esc(v.title)+'</h3><p><a href="'+esc(v.video_url)+'" target="_blank" rel="noopener">Open video</a></p><small>Uploader '+esc(v.user_id)+' · '+esc(new Date(v.created_at).toLocaleString())+'</small><p><button class="bad" data-delete="'+esc(v.id)+'">Remove catalogue entry</button></p></article>').join(''):'<p class="muted">No videos found.</p>';$('videos').querySelectorAll('[data-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('Remove this video from the catalogue? The stored file is not deleted.'))return;const {error}=await db.from('videos').delete().eq('id',b.dataset.delete);if(error){msg('status','Delete failed: '+error.message);return}await loadVideos()})}
+db.auth.onAuthStateChange(()=>{start()});start();
+</script>
+</body></html>
