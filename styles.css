@@ -99,3 +99,15 @@ button.loading{cursor:progress}
 .membershipFeatured{border-color:#ff526b99;background:linear-gradient(145deg,#211522,#10111b)}
 .membershipFoot{font-size:10px;line-height:1.7;color:#9294a4;margin:18px 0 0}
 @media(max-width:800px){.membership{margin:0 7% 60px;padding:32px 6%}.membershipGrid{grid-template-columns:1fr}.membershipCard{padding:18px}}
+
+
+/* Manual membership request UI */
+.membershipRequest{max-width:680px;margin:30px auto 0;padding:22px;background:#0e0f18;border:1px solid #ffffff24;border-radius:6px}
+.membershipRequest h3{font:800 25px 'Barlow Condensed';margin:12px 0}
+.membershipRequest>p{font-size:12px;line-height:1.7;color:#b5b6c4}
+.membershipRequest label{display:block;margin:14px 0 6px;font-size:11px;color:#c9cad5}
+.membershipRequest input,.membershipRequest select{display:block;width:100%;padding:12px;background:#090a10;border:1px solid #414252;color:#fff;border-radius:4px;font:inherit;font-size:14px}
+.membershipRequest button{margin-top:14px}
+.membershipRequestList{font-size:12px;color:#b5b6c4}
+.membershipRequestRow{display:grid;gap:5px;padding:12px 0;border-top:1px solid #ffffff18}
+.membershipRequestRow strong{color:#fff}.membershipRequestRow small{overflow-wrap:anywhere;color:#9294a4}
