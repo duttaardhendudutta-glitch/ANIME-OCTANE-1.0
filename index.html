@@ -14,10 +14,22 @@
 <section id="creators" class="creator"><div><p class="eyebrow">MADE FOR THE COMMUNITY</p><h2>Your world.<br><span>YOUR UPLOADS.</span></h2><p>We're building a creator-powered library for original and properly licensed videos.</p></div><button id="creatorBtn2" class="cta" type="button">Open Creator Studio ↗</button></section>
 <section id="membership" class="membership"><div class="membershipIntro"><p class="eyebrow">SUPPORT THE NEXT FRAME</p><h2>Choose your <em>membership.</em></h2><p>Help support ANIME OCTANE and the creators behind the videos. Membership checkout is being prepared.</p></div>
 <div class="membershipGrid">
-<article class="membershipCard"><p class="eyebrow">STARTER</p><h3>Supporter</h3><p class="membershipPrice">₹2 <span>/ month</span></p><p>Support the platform as we grow.</p><button class="ghost membershipSoon" type="button" disabled>Coming soon</button></article>
-<article class="membershipCard membershipFeatured"><p class="eyebrow">MORE SUPPORT</p><h3>Premium Supporter</h3><p class="membershipPrice">₹5 <span>/ month</span></p><p>Help us improve the viewing experience.</p><button class="ghost membershipSoon" type="button" disabled>Coming soon</button></article>
-<article class="membershipCard"><p class="eyebrow">COMMUNITY</p><h3>Creator Support</h3><p class="membershipPrice">₹10 <span>/ month</span></p><p>Help support creator-focused features.</p><button class="ghost membershipSoon" type="button" disabled>Coming soon</button></article>
-</div><p class="membershipFoot">Payments are not active yet. No money will be collected from these buttons. Plans and benefits may change before launch.</p></section>
+<article class="membershipCard"><p class="eyebrow">STARTER</p><h3>Supporter</h3><p class="membershipPrice">₹2 <span>/ month</span></p><p>Support the platform as we grow.</p></article>
+<article class="membershipCard membershipFeatured"><p class="eyebrow">MORE SUPPORT</p><h3>Premium Supporter</h3><p class="membershipPrice">₹5 <span>/ month</span></p><p>Help us improve the viewing experience.</p></article>
+<article class="membershipCard"><p class="eyebrow">COMMUNITY</p><h3>Creator Support</h3><p class="membershipPrice">₹10 <span>/ month</span></p><p>Help support creator-focused features.</p></article>
+</div>
+<div class="membershipRequest">
+<h3>Request a membership</h3>
+<p>Sign in first using the Log in button above. Ask the site administrator for payment instructions before sending any money. A parent or guardian must supervise payment verification.</p>
+<label for="membershipPlan">Choose a plan</label>
+<select id="membershipPlan"><option value="supporter_2">Supporter · ₹2/month</option><option value="premium_5">Premium Supporter · ₹5/month</option><option value="creator_support_10">Creator Support · ₹10/month</option></select>
+<label for="membershipReference">Payment reference / transaction ID</label>
+<input id="membershipReference" maxlength="120" placeholder="Enter reference after payment is verified">
+<button class="cta" id="membershipSubmit" type="button">Submit membership request</button>
+<p id="membershipStatus" class="status" role="status" aria-live="polite"></p>
+<h3>Your requests</h3><div id="myMembershipRequests" class="membershipRequestList">Sign in to view your requests.</div>
+</div>
+<p class="membershipFoot">Submitting a request does not make a payment or activate membership. Your parent/guardian must verify the payment independently before an administrator approves it.</p></section>
 </main>
 <footer><a class="brand" href="#"><b>AO</b> ANIME <em>OCTANE</em></a><span>© <span id="year"></span> ANIME OCTANE</span><span>BUILT FOR THE NEXT FRAME.</span></footer>
 
