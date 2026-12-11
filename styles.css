@@ -86,3 +86,16 @@ button.loading{cursor:progress}
 .profileEditor label{display:block;font-size:11px;color:#c9cad5;margin:12px 0 6px}
 .profileEditor input,.profileEditor textarea{width:100%;padding:12px;background:#0c0d15;border:1px solid #414252;color:#fff;border-radius:4px;font:inherit;font-size:13px;resize:vertical}
 .profileEditor .ghost{margin-top:12px}
+
+/* Membership plans - checkout intentionally disabled until merchant integration */
+.membership{margin:0 9% 80px;padding:44px 5%;background:linear-gradient(110deg,#141522,#1c1220);border:1px solid #ffffff17}
+.membershipIntro{max-width:580px}.membershipIntro h2{font:800 clamp(38px,6vw,54px) 'Barlow Condensed';margin:0 0 10px}.membershipIntro h2 em{color:#ff8293}.membershipIntro>p:last-child,.membershipCard>p:not(.eyebrow):not(.membershipPrice){font-size:12px;line-height:1.7;color:#b5b6c4}
+.membershipGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:28px}
+.membershipCard{padding:22px;background:#0e0f18;border:1px solid #ffffff20;border-radius:5px}
+.membershipCard h3{font:800 27px 'Barlow Condensed';margin:7px 0}
+.membershipCard .eyebrow{font-size:9px;letter-spacing:2px;color:#ff8293}
+.membershipPrice{font:800 38px 'Barlow Condensed';margin:8px 0}.membershipPrice span{font:400 11px Arial,sans-serif;color:#999bab}
+.membershipCard .ghost{margin-top:12px;width:100%;opacity:.65}
+.membershipFeatured{border-color:#ff526b99;background:linear-gradient(145deg,#211522,#10111b)}
+.membershipFoot{font-size:10px;line-height:1.7;color:#9294a4;margin:18px 0 0}
+@media(max-width:800px){.membership{margin:0 7% 60px;padding:32px 6%}.membershipGrid{grid-template-columns:1fr}.membershipCard{padding:18px}}
