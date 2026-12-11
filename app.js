@@ -217,6 +217,7 @@ const pTitle = $('#playerTitle');
 const pMeta = $('#playerMeta');
 const pLoading = $('#playerLoading');
 const pError = $('#playerError');
+pVideo.addEventListener('contextmenu', (e) => e.preventDefault());
 
 function openPlayer(v) {
   pTitle.textContent = v.title;
