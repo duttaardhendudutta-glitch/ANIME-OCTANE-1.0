@@ -10,6 +10,11 @@
 .channelAvatar{width:86px;height:86px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#ff3e5b,#7548a9);font:900 42px 'Barlow Condensed';flex:none}
 .channelHero h1{font:800 clamp(34px,7vw,54px) 'Barlow Condensed';margin:0}
 .channelHero p{color:#b5b6c4;line-height:1.7;margin:7px 0 0;white-space:pre-wrap}
+.channelActions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px}
+.channelSubscribe{border:0;border-radius:4px;padding:11px 18px;background:#ff3e5b;color:white;font-weight:700;cursor:pointer}
+.channelSubscribe:disabled{opacity:.6;cursor:wait}
+.channelCount{font-size:12px;color:#d4bfd2}
+.channelNotice{font-size:12px;color:#ff9eaa;min-height:18px;margin-top:8px}
 .channelContent{max-width:1100px;margin:0 auto;padding:42px 7%}
 .channelContent h2{font:800 34px 'Barlow Condensed'}
 .channelVideos{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
@@ -25,7 +30,7 @@
 <body>
 <header class="top"><a class="brand" href="index.html"><b>AO</b> ANIME <em>OCTANE</em></a><nav><a href="index.html#discover">Discover</a><a href="index.html#creators">Creators</a></nav><div class="headerActions"><a class="ghost" href="index.html">Home</a></div></header>
 <main>
-<section class="channelHero"><div class="channelIdentity"><div id="avatar" class="channelAvatar">AO</div><div><p class="eyebrow">ANIME OCTANE CREATOR</p><h1 id="creatorName">Loading channel…</h1><p id="creatorBio"></p></div></div></section>
+<section class="channelHero"><div class="channelIdentity"><div id="avatar" class="channelAvatar">AO</div><div><p class="eyebrow">ANIME OCTANE CREATOR</p><h1 id="creatorName">Loading channel…</h1><p id="creatorBio"></p><div class="channelActions"><button id="subscribeBtn" class="channelSubscribe" hidden type="button">Subscribe</button><span id="subscriberCount" class="channelCount">0 subscribers</span></div><p id="subscribeStatus" class="channelNotice" role="status"></p></div></div></section>
 <section class="channelContent"><a class="channelBack" href="index.html#discover">← Back to library</a><h2>Published videos</h2><p id="channelStatus" class="channelState" role="status">Loading creator channel…</p><div id="channelVideos" class="channelVideos"></div></section>
 </main>
 <footer><a class="brand" href="index.html"><b>AO</b> ANIME <em>OCTANE</em></a><span>© <span id="year"></span> ANIME OCTANE</span><span>BUILT FOR THE NEXT FRAME.</span></footer>
@@ -37,6 +42,42 @@ const params=new URLSearchParams(location.search), creatorId=params.get('id');
 $('year').textContent=new Date().getFullYear();
 const date=s=>{const d=new Date(s);return isNaN(d)?'':d.toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'})};
 function status(message){$('channelStatus').textContent=message}
+function subscribeStatus(message){$('subscribeStatus').textContent=message}
+let currentUser=null, following=false;
+async function refreshSubscription(){
+ const {data,error}=await db.rpc('get_creator_subscriber_count',{p_creator_id:creatorId});
+ if(error)throw error;
+ const count=Number(data||0);
+ $('subscriberCount').textContent=count+' subscriber'+(count===1?'':'s');
+ const {data:{user}}=await db.auth.getUser();currentUser=user;
+ const button=$('subscribeBtn');
+ if(!user){button.hidden=true;return}
+ if(user.id===creatorId){button.hidden=true;return}
+ button.hidden=false;
+ const {data:isFollowing,error:followError}=await db.rpc('is_subscribed_to_creator',{p_creator_id:creatorId});
+ if(followError)throw followError;
+ following=!!isFollowing;
+ button.textContent=following?'Subscribed ✓':'Subscribe';
+ button.setAttribute('aria-pressed',String(following));
+}
+$('subscribeBtn').addEventListener('click',async()=>{
+ const button=$('subscribeBtn');button.disabled=true;subscribeStatus('');
+ try{
+  const {data:{user}}=await db.auth.getUser();
+  if(!user){subscribeStatus('Sign in on the home page to subscribe.');return}
+  if(user.id===creatorId){subscribeStatus('You cannot subscribe to your own channel.');return}
+  if(following){
+   const {error}=await db.from('creator_subscriptions').delete().eq('subscriber_id',user.id).eq('creator_id',creatorId);
+   if(error)throw error;
+  }else{
+   const {error}=await db.from('creator_subscriptions').insert({subscriber_id:user.id,creator_id:creatorId});
+   if(error)throw error;
+  }
+  await refreshSubscription();
+  subscribeStatus(following?'You are now subscribed.':'You unsubscribed from this channel.');
+ }catch(e){subscribeStatus('Could not update subscription: '+(e.message||'Unknown error'))}
+ finally{button.disabled=false}
+});
 if(!creatorId){status('This channel link is missing its creator ID. Return to the library and choose a creator channel.');}
 else{
  try{
@@ -59,6 +100,7 @@ else{
     card.append(video,title,meta);$('channelVideos').append(card);
    }
    status((items||[]).length?((items.length)+' published video'+(items.length===1?'':'s')):'This creator has not published any videos yet.');
+   await refreshSubscription();
   }
  }catch(e){status('Could not load this creator channel: '+(e.message||'Unknown error'));}
 }
