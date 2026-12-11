@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ANIME OCTANE · Admin</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#090b12;color:#f5f6fa}*{box-sizing:border-box}body{margin:0;padding:22px;max-width:1100px;margin:auto}h1{letter-spacing:2px}.muted{color:#aab0c0}.panel{background:#151a27;border:1px solid #30384b;border-radius:14px;padding:18px;margin:16px 0}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}input,textarea,button{font:inherit;border-radius:9px;padding:11px;border:1px solid #414b62;background:#0d1220;color:white;width:100%;margin:5px 0}button{cursor:pointer;background:#343f62}button.good{background:#176b4a}button.bad{background:#873c4a}.item{border-top:1px solid #30384b;padding:14px 0}.actions{display:flex;gap:8px}.actions button{width:auto;flex:1}.hidden{display:none}.tag{color:#a8d9ff}.error{color:#ff9eaa;white-space:pre-wrap}
+</style></head><body>
+<h1>ANIME OCTANE</h1><p class="muted">Administrator console · Secure Supabase sign-in</p>
+<section id="login" class="panel"><h2>Admin sign in</h2><p class="muted">Use the email and password of your existing Supabase account. No secret admin code is stored in this website.</p><input id="email" type="email" autocomplete="username" placeholder="Account email"><input id="password" type="password" autocomplete="current-password" placeholder="Password"><button id="signIn">Sign in</button><p id="loginMsg" class="error"></p></section>
+<section id="dashboard" class="hidden"><div class="panel"><div class="actions"><h2 style="flex:1">Admin dashboard</h2><button id="logout">Sign out</button></div><p id="who" class="muted"></p><div class="grid"><div><h3>Pending applications</h3><strong id="pendingCount">—</strong></div><div><h3>Published videos</h3><strong id="videoCount">—</strong></div></div></div>
+<div class="panel"><h2>Creator applications</h2><div id="applications" class="muted">Loading…</div></div>
+<div class="panel"><h2>Video management</h2><div id="videos" class="muted">Loading…</div></div></section>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const db=createClient('https://atrgdirsvtsmhakkyosf.supabase.co','sb_publishable_CEW7fha6B7InfwRJr2xRoA_kBRGh9wW');
+const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function message(s){$('loginMsg').textContent=s}
+async function verify(){
+ const {data:{user}}=await db.auth.getUser(); if(!user)return false;
+ const {data,error}=await db.from('admin_users').select('user_id').eq('user_id',user.id).maybeSingle();
+ if(error)throw error;if(!data)return false;
+ $('who').textContent='Signed in as '+user.email;$('login').classList.add('hidden');$('dashboard').classList.remove('hidden');await refresh();return true;
+}
+async function refresh(){await Promise.all([loadApps(),loadVideos()])}
+async function loadApps(){
+ const el=$('applications');el.textContent='Loading…';
+ const {data,error}=await db.from('creator_applications').select('id,user_id,display_name,bio,status,submitted_at').order('submitted_at',{ascending:false});
+ if(error){el.textContent='Could not load applications: '+error.message;return}
+ const pending=(data||[]).filter(x=>x.status==='pending');$('pendingCount').textContent=pending.length;
+ el.innerHTML=(data||[]).length?(data||[]).map(a=>'<article class="item"><b>'+esc(a.display_name)+'</b> · <span class="tag">'+esc(a.status)+'</span><p>'+esc(a.bio)+'</p><small class="muted">User ID: '+esc(a.user_id)+' · '+esc(a.submitted_at)+'</small>'+(a.status==='pending'?'<div class="actions"><button class="good" data-review="approved" data-id="'+esc(a.id)+'">Approve</button><button class="bad" data-review="rejected" data-id="'+esc(a.id)+'">Reject</button></div>':'')+'</article>').join(''):'No creator applications yet.';
+ el.querySelectorAll('[data-review]').forEach(b=>b.onclick=()=>review(b.dataset.id,b.dataset.review));
+}
+async function review(id,status){const {data:{user}}=await db.auth.getUser();const {error}=await db.from('creator_applications').update({status,reviewed_at:new Date().toISOString(),reviewed_by:user.id}).eq('id',id);if(error)alert(error.message);else await refresh()}
+async function loadVideos(){
+ const el=$('videos');el.textContent='Loading…';
+ const {data,error}=await db.from('videos').select('id,title,video_url,user_id,created_at').order('created_at',{ascending:false});
+ if(error){el.textContent='Could not load videos: '+error.message;return}
+ $('videoCount').textContent=(data||[]).length;
+ el.innerHTML=(data||[]).length?(data||[]).map(v=>'<article class="item"><b>'+esc(v.title)+'</b><p><a href="'+esc(v.video_url)+'" target="_blank" rel="noopener">Open video</a></p><small class="muted">Uploader: '+esc(v.user_id)+' · '+esc(v.created_at)+'</small><button class="bad" data-delete="'+esc(v.id)+'">Remove catalogue entry</button></article>').join(''):'No videos published yet.';
+ el.querySelectorAll('[data-delete]').forEach(b=>b.onclick=async()=>{if(!confirm('Remove this video from the public catalogue? This removes its database entry, not necessarily the stored file.'))return;const {error}=await db.from('videos').delete().eq('id',b.dataset.delete);if(error)alert(error.message);else await loadVideos()});
+}
+$('signIn').onclick=async()=>{message('Signing in…');const {error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error){message(error.message);return}try{if(!await verify()){await db.auth.signOut();message('This account is not an administrator.');}}catch(e){message(e.message)}};
+$('logout').onclick=async()=>{await db.auth.signOut();location.reload()};
+db.auth.onAuthStateChange(async(_event,session)=>{if(session&&!$('dashboard').classList.contains('hidden'))return;});
+try{await verify()}catch(e){message(e.message)}
+</script></body></html>
