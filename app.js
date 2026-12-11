@@ -489,14 +489,23 @@ const membershipStatus = $('#membershipStatus');
 const membershipReference = $('#membershipReference');
 const membershipPlan = $('#membershipPlan');
 const myMembershipRequests = $('#myMembershipRequests');
+const membershipSignInHint = $('#membershipSignInHint');
 
 function membershipPlanName(plan) {
   return ({ supporter_2: 'Supporter · ₹2/month', premium_5: 'Premium Supporter · ₹5/month', creator_support_10: 'Creator Support · ₹10/month' })[plan] || plan;
 }
 async function loadMyMembershipRequests() {
   if (!myMembershipRequests) return;
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) { myMembershipRequests.textContent = 'Sign in to view your requests.'; return; }
+  const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+  const user = session?.user || null;
+  if (sessionError || !user) {
+    myMembershipRequests.textContent = 'Sign in to view your requests.';
+    if (membershipSignInHint) membershipSignInHint.textContent = 'Sign in using Account to submit and view membership requests. Ask the site administrator for payment instructions before sending any money. A parent or guardian must supervise payment verification.';
+    if (membershipSubmit) membershipSubmit.disabled = true;
+    return;
+  }
+  if (membershipSignInHint) membershipSignInHint.textContent = 'You are signed in. Ask the site administrator for payment instructions before sending any money. A parent or guardian must supervise payment verification.';
+  if (membershipSubmit) membershipSubmit.disabled = false;
   const { data, error } = await supabase.from('membership_requests')
     .select('id,plan,payment_reference,status,submitted_at,reviewed_at')
     .order('submitted_at', { ascending: false }).limit(10);
