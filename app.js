@@ -265,9 +265,12 @@ $('#maxMb').textContent = MAX_UPLOAD_MB;
 $('#year').textContent = new Date().getFullYear();
 
 async function isCreator(user) {
-  const { data, error } = await supabase.from('creators').select('user_id').eq('user_id', user.id).maybeSingle();
-  if (error) throw error;
-  return !!data;
+  const legacy = await supabase.from('creators').select('user_id').eq('user_id', user.id).maybeSingle();
+  if (legacy.error) throw legacy.error;
+  if (legacy.data) return true;
+  const application = await supabase.from('creator_applications').select('status').eq('user_id', user.id).maybeSingle();
+  if (application.error) throw application.error;
+  return application.data?.status === 'approved';
 }
 
 let sessionTicket = 0;
@@ -279,9 +282,12 @@ async function refreshSession() {
   loginBtn.textContent = user ? 'Account' : 'Log in';
   authPanel.hidden = !!user;
   studioPanel.hidden = !user;
-  if (!user) return;
+  if (!user) { const adminLink = $('#adminLink'); if (adminLink) adminLink.hidden = true; return; }
 
   $('#userEmail').textContent = user.email || 'Signed in';
+  const adminCheck = await supabase.from('admin_users').select('user_id').eq('user_id', user.id).maybeSingle();
+  const adminLink = $('#adminLink');
+  if (adminLink) adminLink.hidden = !adminCheck.data;
   uploadForm.hidden = true;
   notCreator.hidden = true;
   setStatus(authMessage, 'Checking creator access…', 'busy');
