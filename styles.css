@@ -79,3 +79,10 @@ button.loading{cursor:progress}
 
 /* Creator channel links */
 .creatorChannelLink{display:inline-block;margin-top:10px;color:#ff8293;font-size:10px;font-weight:700;letter-spacing:.3px}.creatorChannelLink:hover{text-decoration:underline}
+
+/* Creator profile editor */
+.profileEditor{border:1px solid #38394b;background:#10111b;padding:16px;margin:18px 0;border-radius:5px}
+.profileEditor h3{font:800 23px 'Barlow Condensed';margin:0 0 12px}
+.profileEditor label{display:block;font-size:11px;color:#c9cad5;margin:12px 0 6px}
+.profileEditor input,.profileEditor textarea{width:100%;padding:12px;background:#0c0d15;border:1px solid #414252;color:#fff;border-radius:4px;font:inherit;font-size:13px;resize:vertical}
+.profileEditor .ghost{margin-top:12px}
