@@ -7,6 +7,7 @@
 <section id="login" class="panel"><h2>Admin sign in</h2><p class="muted">Use the email and password of your existing Supabase account. No secret admin code is stored in this website.</p><input id="email" type="email" autocomplete="username" placeholder="Account email"><input id="password" type="password" autocomplete="current-password" placeholder="Password"><button id="signIn">Sign in</button><p id="loginMsg" class="error"></p></section>
 <section id="dashboard" class="hidden"><div class="panel"><div class="actions"><h2 style="flex:1">Admin dashboard</h2><button id="logout">Sign out</button></div><p id="who" class="muted"></p><div class="grid"><div><h3>Pending applications</h3><strong id="pendingCount">—</strong></div><div><h3>Published videos</h3><strong id="videoCount">—</strong></div></div></div>
 <div class="panel"><h2>Creator applications</h2><div id="applications" class="muted">Loading…</div></div>
+<div class="panel"><h2>Membership requests</h2><p class="muted">A guardian must independently verify the payment in the payment account before you approve a request. A reference alone is not proof of payment.</p><div id="membershipRequests" class="muted">Loading…</div></div>
 <div class="panel"><h2>Video management</h2><div id="videos" class="muted">Loading…</div></div></section>
 <script type="module">
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
@@ -19,7 +20,20 @@ async function verify(){
  if(error)throw error;if(!data)return false;
  $('who').textContent='Signed in as '+user.email;$('login').classList.add('hidden');$('dashboard').classList.remove('hidden');await refresh();return true;
 }
-async function refresh(){await Promise.all([loadApps(),loadVideos()])}
+async function refresh(){await Promise.all([loadApps(),loadVideos(),loadMembershipRequests()])}
+async function loadMembershipRequests(){
+ const el=$('membershipRequests');el.textContent='Loading…';
+ const {data,error}=await db.from('membership_requests').select('id,user_id,plan,payment_reference,status,submitted_at').order('submitted_at',{ascending:false});
+ if(error){el.textContent='Could not load membership requests: '+error.message;return}
+ const label=p=>({supporter_2:'Supporter · ₹2/month',premium_5:'Premium Supporter · ₹5/month',creator_support_10:'Creator Support · ₹10/month'})[p]||p;
+ el.innerHTML=(data||[]).length?(data||[]).map(r=>'<article class="item"><b>'+esc(label(r.plan))+'</b> · <span class="tag">'+esc(r.status)+'</span><p>Payment reference: <b>'+esc(r.payment_reference)+'</b></p><small class="muted">User ID: '+esc(r.user_id)+' · '+esc(r.submitted_at)+'</small>'+(r.status==='pending'?'<div class="actions"><button class="good" data-membership-review="approved" data-id="'+esc(r.id)+'">Approve after verification</button><button class="bad" data-membership-review="rejected" data-id="'+esc(r.id)+'">Reject</button></div>':'')+'</article>').join(''):'No membership requests yet.';
+ el.querySelectorAll('[data-membership-review]').forEach(b=>b.onclick=()=>reviewMembership(b.dataset.id,b.dataset.membershipReview));
+}
+async function reviewMembership(id,status){
+ const {data:{user}}=await db.auth.getUser();
+ const {error}=await db.from('membership_requests').update({status,reviewed_at:new Date().toISOString(),reviewed_by:user.id}).eq('id',id).eq('status','pending');
+ if(error)alert(error.message);else await loadMembershipRequests();
+}
 async function loadApps(){
  const el=$('applications');el.textContent='Loading…';
  const {data,error}=await db.from('creator_applications').select('id,user_id,display_name,bio,status,submitted_at').order('submitted_at',{ascending:false});
