@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#090a10"><title>Creator Channel · ANIME OCTANE</title>
+<link rel="stylesheet" href="styles.css">
+<style>
+.channelHero{padding:42px 7%;background:linear-gradient(120deg,#211126,#141521);border-bottom:1px solid #ffffff18}
+.channelIdentity{display:flex;align-items:center;gap:18px;max-width:1100px;margin:auto}
+.channelAvatar{width:86px;height:86px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#ff3e5b,#7548a9);font:900 42px 'Barlow Condensed';flex:none}
+.channelHero h1{font:800 clamp(34px,7vw,54px) 'Barlow Condensed';margin:0}
+.channelHero p{color:#b5b6c4;line-height:1.7;margin:7px 0 0;white-space:pre-wrap}
+.channelContent{max-width:1100px;margin:0 auto;padding:42px 7%}
+.channelContent h2{font:800 34px 'Barlow Condensed'}
+.channelVideos{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
+.channelVideo{background:#141521;border:1px solid #ffffff18;padding:12px;border-radius:6px}
+.channelVideo video{display:block;width:100%;background:#000;aspect-ratio:16/9}
+.channelVideo h3{font-size:14px;margin:10px 0 5px}
+.channelVideo p,.channelMuted{color:#a1a3b2;font-size:11px}
+.channelBack{display:inline-block;margin:0 0 20px;color:#ff8293;font-size:12px}
+.channelState{color:#ff9eaa;line-height:1.7}
+@media(max-width:520px){.channelHero{padding:30px 6%}.channelAvatar{width:66px;height:66px;font-size:32px}.channelContent{padding:30px 6%}}
+</style>
+</head>
+<body>
+<header class="top"><a class="brand" href="index.html"><b>AO</b> ANIME <em>OCTANE</em></a><nav><a href="index.html#discover">Discover</a><a href="index.html#creators">Creators</a></nav><div class="headerActions"><a class="ghost" href="index.html">Home</a></div></header>
+<main>
+<section class="channelHero"><div class="channelIdentity"><div id="avatar" class="channelAvatar">AO</div><div><p class="eyebrow">ANIME OCTANE CREATOR</p><h1 id="creatorName">Loading channel…</h1><p id="creatorBio"></p></div></div></section>
+<section class="channelContent"><a class="channelBack" href="index.html#discover">← Back to library</a><h2>Published videos</h2><p id="channelStatus" class="channelState" role="status">Loading creator channel…</p><div id="channelVideos" class="channelVideos"></div></section>
+</main>
+<footer><a class="brand" href="index.html"><b>AO</b> ANIME <em>OCTANE</em></a><span>© <span id="year"></span> ANIME OCTANE</span><span>BUILT FOR THE NEXT FRAME.</span></footer>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const db=createClient('https://atrgdirsvtsmhakkyosf.supabase.co','sb_publishable_CEW7fha6B7InfwRJr2xRoA_kBRGh9wW');
+const $=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search), creatorId=params.get('id');
+$('year').textContent=new Date().getFullYear();
+const date=s=>{const d=new Date(s);return isNaN(d)?'':d.toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'})};
+function status(message){$('channelStatus').textContent=message}
+if(!creatorId){status('This channel link is missing its creator ID. Return to the library and choose a creator channel.');}
+else{
+ try{
+  const {data:profile,error:profileError}=await db.from('creator_applications').select('display_name,bio,status').eq('user_id',creatorId).eq('status','approved').maybeSingle();
+  if(profileError)throw profileError;
+  if(!profile){status('This creator channel is unavailable or is no longer approved.');}
+  else{
+   const name=profile.display_name||'ANIME OCTANE Creator';
+   $('creatorName').textContent=name;$('creatorBio').textContent=profile.bio||'Welcome to my ANIME OCTANE channel.';
+   $('avatar').textContent=name.trim().split(/\s+/).slice(0,2).map(x=>x[0]||'').join('').toUpperCase()||'AO';
+   const {data:items,error}=await db.from('videos').select('id,title,video_url,created_at,genre').eq('user_id',creatorId).order('created_at',{ascending:false});
+   if(error)throw error;
+   $('channelVideos').replaceChildren();
+   for(const v of items||[]){
+    const card=document.createElement('article');card.className='channelVideo';
+    const video=document.createElement('video');video.controls=true;video.playsInline=true;video.preload='metadata';video.controlsList='nodownload';video.src=v.video_url;
+    video.addEventListener('contextmenu',e=>e.preventDefault());
+    const title=document.createElement('h3');title.textContent=v.title;
+    const meta=document.createElement('p');meta.textContent=[v.genre,date(v.created_at)].filter(Boolean).join(' · ');
+    card.append(video,title,meta);$('channelVideos').append(card);
+   }
+   status((items||[]).length?((items.length)+' published video'+(items.length===1?'':'s')):'This creator has not published any videos yet.');
+  }
+ }catch(e){status('Could not load this creator channel: '+(e.message||'Unknown error'));}
+}
+</script>
+</body></html>
