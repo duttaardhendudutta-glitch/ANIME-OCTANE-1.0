@@ -257,6 +257,11 @@ const authMessage = $('#authMessage');
 const uploadForm = $('#uploadForm');
 const notCreator = $('#notCreator');
 const uploadStatus = $('#uploadStatus');
+const profileEditor = $('#profileEditor');
+const profileNameInput = $('#creatorDisplayName');
+const profileBioInput = $('#creatorBioInput');
+const profileStatus = $('#profileStatus');
+const saveProfileBtn = $('#saveCreatorProfile');
 const uploadBtn = $('#uploadBtn');
 const signInBtn = $('#signIn');
 const signUpBtn = $('#signUp');
@@ -299,6 +304,16 @@ async function refreshSession() {
     if (ticket !== sessionTicket) return;
     uploadForm.hidden = !ok;
     notCreator.hidden = ok;
+    profileEditor.hidden = !ok;
+    if (ok) {
+      const { data: profile, error: profileError } = await supabase.from('creator_applications')
+        .select('display_name,bio').eq('user_id', user.id).maybeSingle();
+      if (profileError) throw profileError;
+      if (profile) {
+        profileNameInput.value = profile.display_name || '';
+        profileBioInput.value = profile.bio || '';
+      }
+    }
     setStatus(authMessage, '');
   } catch (err) {
     if (ticket !== sessionTicket) return;
@@ -373,6 +388,26 @@ signUpBtn.addEventListener('click', async () => {
     setStatus(authMessage, explainAuth(err), 'error');
   } finally {
     authBusy(false, 'up');
+  }
+});
+
+saveProfileBtn.addEventListener('click', async () => {
+  const display_name = profileNameInput.value.trim();
+  const bio = profileBioInput.value.trim();
+  if (!display_name) return setStatus(profileStatus, 'Enter a creator name.', 'error');
+  setLoading(saveProfileBtn, true);
+  setStatus(profileStatus, 'Saving profile…', 'busy');
+  try {
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) throw new Error('Please sign in again.');
+    const { error } = await supabase.from('creator_applications')
+      .update({ display_name, bio }).eq('user_id', user.id).eq('status', 'approved');
+    if (error) throw error;
+    setStatus(profileStatus, 'Your creator profile has been updated.', 'success');
+  } catch (err) {
+    setStatus(profileStatus, 'Could not save profile: ' + explain(err), 'error');
+  } finally {
+    setLoading(saveProfileBtn, false);
   }
 });
 
