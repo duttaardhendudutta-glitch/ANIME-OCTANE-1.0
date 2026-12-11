@@ -113,7 +113,9 @@ function buildCard(v) {
   );
   btn.append(poster);
   btn.addEventListener('click', () => openPlayer(v));
-  card.append(btn, el('h3', null, v.title), el('p', null, [v.genre, fmtDate(v.created_at)].filter(Boolean).join(' · ')));
+  const channel = el('a', 'creatorChannelLink', 'View creator channel →');
+  channel.href = 'creator.html?id=' + encodeURIComponent(v.user_id);
+  card.append(btn, el('h3', null, v.title), el('p', null, [v.genre, fmtDate(v.created_at)].filter(Boolean).join(' · ')), channel);
   return card;
 }
 
