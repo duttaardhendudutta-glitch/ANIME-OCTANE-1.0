@@ -480,6 +480,57 @@ studio.addEventListener('close', () => { setStatus(authMessage, ''); setStatus(u
 // Don't await other Supabase calls directly inside this callback; defer them.
 supabase.auth.onAuthStateChange(() => { setTimeout(refreshSession, 0); });
 
+
+/* ---------------------------------------------------------------
+   Membership requests: manual, guardian-supervised review only.
+---------------------------------------------------------------- */
+const membershipSubmit = $('#membershipSubmit');
+const membershipStatus = $('#membershipStatus');
+const membershipReference = $('#membershipReference');
+const membershipPlan = $('#membershipPlan');
+const myMembershipRequests = $('#myMembershipRequests');
+
+function membershipPlanName(plan) {
+  return ({ supporter_2: 'Supporter · ₹2/month', premium_5: 'Premium Supporter · ₹5/month', creator_support_10: 'Creator Support · ₹10/month' })[plan] || plan;
+}
+async function loadMyMembershipRequests() {
+  if (!myMembershipRequests) return;
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) { myMembershipRequests.textContent = 'Sign in to view your requests.'; return; }
+  const { data, error } = await supabase.from('membership_requests')
+    .select('id,plan,payment_reference,status,submitted_at,reviewed_at')
+    .order('submitted_at', { ascending: false }).limit(10);
+  if (error) { myMembershipRequests.textContent = 'Could not load requests: ' + explain(error); return; }
+  myMembershipRequests.replaceChildren();
+  if (!data.length) { myMembershipRequests.textContent = 'No membership requests yet.'; return; }
+  data.forEach(item => {
+    const row = el('div', 'membershipRequestRow');
+    row.append(el('strong', null, membershipPlanName(item.plan)));
+    row.append(el('span', null, 'Status: ' + item.status.toUpperCase()));
+    row.append(el('small', null, 'Reference: ' + item.payment_reference + ' · ' + fmtDate(item.submitted_at)));
+    myMembershipRequests.append(row);
+  });
+}
+if (membershipSubmit) membershipSubmit.addEventListener('click', async () => {
+  const reference = membershipReference.value.trim();
+  if (reference.length < 4) return setStatus(membershipStatus, 'Enter a valid payment reference after following the administrator’s payment instructions.', 'error');
+  setLoading(membershipSubmit, true);
+  setStatus(membershipStatus, 'Submitting request…', 'busy');
+  try {
+    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    if (userError || !user) throw new Error('Please sign in first using the Log in button.');
+    const { error } = await supabase.from('membership_requests').insert({
+      user_id: user.id, plan: membershipPlan.value, payment_reference: reference, status: 'pending'
+    });
+    if (error) throw error;
+    membershipReference.value = '';
+    setStatus(membershipStatus, 'Request submitted. It remains pending until the payment is independently checked by the administrator and guardian.', 'success');
+    await loadMyMembershipRequests();
+  } catch (err) {
+    setStatus(membershipStatus, 'Could not submit request: ' + explain(err), 'error');
+  } finally { setLoading(membershipSubmit, false); }
+});
+
 /* ---------------------------------------------------------------
    Start
 ---------------------------------------------------------------- */
@@ -494,3 +545,5 @@ if (hashParams.get('error_description')) {
 
 loadCatalogue(true);
 refreshSession();
+loadMyMembershipRequests();
+supabase.auth.onAuthStateChange(() => { setTimeout(loadMyMembershipRequests, 0); });
